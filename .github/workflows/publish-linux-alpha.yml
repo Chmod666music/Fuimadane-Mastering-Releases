@@ -1,0 +1,83 @@
+name: Publish verified Linux 0.6.0 alpha
+# Manual only. The short-lived HTTPS link to the already verified Linux
+# candidate is supplied privately as LINUX_CANDIDATE_URL and never printed.
+on:
+  workflow_dispatch:
+    inputs:
+      artifact_sha256:
+        description: SHA256 digest of the successful candidate artifact ZIP
+        required: true
+        type: string
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'Chmod666music/Fuimadane-Mastering-Releases' && !github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      CANDIDATE_URL: ${{ secrets.LINUX_CANDIDATE_URL }}
+      CANDIDATE_SHA: ${{ inputs.artifact_sha256 }}
+    steps:
+      - name: Validate, upload and publish public alpha
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$CANDIDATE_SHA" =~ ^[0-9a-f]{64}$ ]]
+          [[ "$CANDIDATE_URL" == https://* ]]
+          tag=v0.6.0-alpha
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "Release already exists; refusing to replace assets"
+            exit 1
+          fi
+          mkdir assets
+          curl --silent --show-error --fail --location --retry 2 --max-time 300 "$CANDIDATE_URL" -o candidate.zip
+          echo "$CANDIDATE_SHA  candidate.zip" | sha256sum --check
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          base = "Fuimadane-Mastering-0.6.0-Linux-x86_64"
+          expected = {base+".tar.gz", base+".AppImage",
+                      "Fuimadane-Mastering-0.6.0-corresponding-source.tar.gz",
+                      "SHA256SUMS.txt"}
+          with ZipFile("candidate.zip") as z:
+              members = z.namelist()
+              if set(members) != expected or len(members) != len(expected):
+                  raise SystemExit(f"Unexpected candidate ZIP entries: {members}")
+              if z.testzip():
+                  raise SystemExit("Corrupt candidate archive")
+              for name in sorted(expected):
+                  with z.open(name) as f, (Path("assets")/name).open("wb") as out:
+                      import shutil
+                      shutil.copyfileobj(f, out)
+          PY
+          cd assets
+          sha256sum --strict --check SHA256SUMS.txt
+          test "$(wc -l < SHA256SUMS.txt)" -eq 3
+          for archive in *.tar.gz; do tar -tzf "$archive" > /dev/null; done
+          cat > ../notes.md <<'TXT'
+          **Fuimadane Mastering 0.6.0 — Linux Public Alpha**
+
+          A free, open-source mastering workstation and VST3 by Fuimadane, based on oXygen by Wamphyre.
+
+          - Linux x86-64 AppImage (Standalone).
+          - Linux x86-64 portable tar.gz (Standalone and VST3).
+          - Complete matching corresponding source, build scripts and bundled dependency source packages.
+          - SHA256SUMS.txt for download integrity.
+
+          Built on Ubuntu 24.04 LTS (glibc 2.39). See the installation instructions in RELEASE-LINUX.md. The alpha is not a production-stability guarantee: retain originals, test on non-critical projects and report reproducible bugs.
+
+          Highlights: Master Assist, reference matching, gain-matched A/B, LUFS and estimated true peak, metering, flexible mastering rack, batch export, presets, sessions, WAV/FLAC export and reports.
+
+          Windows and macOS are not public downloads; separate native previews are undergoing closed testing. Free download, optional donations via Gumroad.
+
+          Original oXygen BSD 3-Clause notice and combined application AGPLv3 licence are included. Source is available free of charge.
+          TXT
+          gh release create "$tag" *.tar.gz *.AppImage SHA256SUMS.txt --draft --prerelease --latest=false \
+            --target "$GITHUB_SHA" --title "Fuimadane Mastering 0.6.0 — Linux Public Alpha" --notes-file ../notes.md
+          gh release view "$tag" --json assets --jq '.assets[].name'
+          test "$(gh release view "$tag" --json assets --jq '.assets | length')" -eq 4
+          gh release edit "$tag" --draft=false
+          gh release view "$tag" --json url,isDraft,isPrerelease,assets --jq '{url,isDraft,isPrerelease,assets:[.assets[].name]}'
