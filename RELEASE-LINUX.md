@@ -1,7 +1,7 @@
 # Fuimadane Mastering 0.6.0 — Linux Public Alpha
 
 Free, open source, with optional donations. Derived from oXygen 1.2.3 by
-Wamphyre (BSD 3-Clause; see LICENSE). This is an alpha, not a production
+Wamphyre (BSD 3-Clause; see LICENSE-oXygen.txt in this repository or LICENSE in the archive). This is an alpha, not a production
 stability guarantee. The Windows and macOS builds are separate test previews.
 
 ## Linux x86-64
