@@ -6,7 +6,7 @@ Fuimadane Mastering is a Linux-first mastering workstation and DAW plugin, indep
 
 ## 0.6.0 Public Alpha
 
-The first public Linux x86-64 candidate is being built and verified. When the release is available, the **[Releases](https://github.com/Chmod666music/Fuimadane-Mastering-Releases/releases)** page will contain the Standalone/VST3 package, AppImage, checksums and matching full corresponding source archive.
+The first public Linux x86-64 alpha is available now: **[Download version 0.6.0](https://github.com/Chmod666music/Fuimadane-Mastering-Releases/releases/tag/v0.6.0-alpha)**. The release includes the Standalone/VST3 package, AppImage, checksums and matching full corresponding source archive. Built on Ubuntu 24.04 LTS (glibc 2.39).
 
 Windows x64, macOS Apple Silicon and macOS Intel have passed automated native builds but remain separate early-access previews until hands-on testing. They are not public downloads in this repository.
 
